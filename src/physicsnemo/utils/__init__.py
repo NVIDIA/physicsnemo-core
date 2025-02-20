@@ -18,3 +18,4 @@ from .capture import (
     StaticCaptureEvaluateNoGrad,
     StaticCaptureTraining,
 )
+from .profiling import Profiler
