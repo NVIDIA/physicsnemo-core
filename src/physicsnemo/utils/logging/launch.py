@@ -24,17 +24,17 @@ from typing import Dict, Tuple, Union
 import torch
 import torch.cuda.profiler as profiler
 
-from modulus.distributed import DistributedManager, reduce_loss
+from physicsnemo.distributed import DistributedManager, reduce_loss
 
 from .console import PythonLogger
 
 
 class LaunchLogger(object):
-    """Modulus Launch logger
+    """PhysicsNeMo Launch logger
 
     An abstracted logger class that takes care of several fundamental logging functions.
     This class should first be initialized and then used via a context manager. This will
-    auto compute epoch metrics. This is the standard logger for Modulus examples.
+    auto compute epoch metrics. This is the standard logger for PhysicsNeMo examples.
 
     Parameters
     ----------
@@ -54,7 +54,7 @@ class LaunchLogger(object):
 
     Example
     -------
-    >>> from modulus.launch.logging import LaunchLogger
+    >>> from physicsnemo.launch.logging import LaunchLogger
     >>> LaunchLogger.initialize()
     >>> epochs = 3
     >>> for i in range(epochs):

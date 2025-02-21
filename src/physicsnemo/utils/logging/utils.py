@@ -18,7 +18,7 @@ from datetime import datetime
 
 import torch
 
-from modulus.distributed import DistributedManager
+from physicsnemo.distributed import DistributedManager
 
 
 def create_ddp_group_tag(group_name: str = None) -> str:

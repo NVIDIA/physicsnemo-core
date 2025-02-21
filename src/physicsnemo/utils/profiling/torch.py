@@ -21,7 +21,7 @@ from typing import Callable, Optional, Tuple
 import torch
 from torch.profiler import ProfilerActivity, profile
 
-from .core import ModulusProfilerWrapper, _Profiler_Singleton
+from .core import PhysicsNeMoProfilerWrapper, _Profiler_Singleton
 
 
 @dataclass
@@ -51,10 +51,10 @@ class TorchProfilerConfig:
     on_trace_ready_path: Optional[Path] = None
 
 
-class TorchProfileWrapper(ModulusProfilerWrapper, metaclass=_Profiler_Singleton):
+class TorchProfileWrapper(PhysicsNeMoProfilerWrapper, metaclass=_Profiler_Singleton):
     """Wrapper class for PyTorch profiler functionality.
 
-    This class wraps PyTorch's built-in profiler to integrate with Modulus's profiling system.
+    This class wraps PyTorch's built-in profiler to integrate with PhysicsNeMo's profiling system.
     It supports context manager usage for profiling code blocks.
 
     Attributes:

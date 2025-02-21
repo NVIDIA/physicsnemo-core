@@ -25,13 +25,13 @@ import numpy as np
 import torch
 import torch.distributed as dist
 
-from modulus.distributed.config import ProcessGroupConfig, ProcessGroupNode
+from physicsnemo.distributed.config import ProcessGroupConfig, ProcessGroupNode
 
 warnings.simplefilter("default", DeprecationWarning)
 
 
-class ModulusUndefinedGroupError(Exception):
-    """Exception for querying an undefined process group using the Modulus DistributedManager"""
+class PhysicsNeMoUndefinedGroupError(Exception):
+    """Exception for querying an undefined process group using the PhysicsNeMo DistributedManager"""
 
     def __init__(self, name: str):
         """
@@ -48,7 +48,7 @@ class ModulusUndefinedGroupError(Exception):
         super().__init__(message)
 
 
-class ModulusUninitializedDistributedManagerWarning(Warning):
+class PhysicsNeMoUninitializedDistributedManagerWarning(Warning):
     """Warning to indicate usage of an uninitialized DistributedManager"""
 
     def __init__(self):
@@ -126,7 +126,7 @@ class DistributedManager(object):
 
     def __init__(self):
         if not self._is_initialized:
-            raise ModulusUninitializedDistributedManagerWarning()
+            raise PhysicsNeMoUninitializedDistributedManagerWarning()
         super().__init__()
 
     @property
@@ -198,14 +198,14 @@ class DistributedManager(object):
         """
         Returns a process group with the given name
         If name is None, group is also None indicating the default process group
-        If named group does not exist, ModulusUndefinedGroupError exception is raised
+        If named group does not exist, PhysicsNeMoUndefinedGroupError exception is raised
         """
         if name in self._groups.keys():
             return self._groups[name]
         elif name is None:
             return None
         else:
-            raise ModulusUndefinedGroupError(name)
+            raise PhysicsNeMoUndefinedGroupError(name)
 
     def mesh(self, name=None):
         """
@@ -224,7 +224,7 @@ class DistributedManager(object):
         elif name is None:
             return self._global_mesh
         else:
-            raise ModulusUndefinedGroupError(f"Mesh axis {name} not defined")
+            raise PhysicsNeMoUndefinedGroupError(f"Mesh axis {name} not defined")
 
     def group_size(self, name=None):
         """
@@ -377,7 +377,7 @@ class DistributedManager(object):
 
         Initialization by default is done using the first valid method in the order
         listed above. Initialization method can also be explicitly controlled using the
-        `MODULUS_DISTRIBUTED_INITIALIZATION_METHOD` environment variable and setting it
+        `PHYSICSNEMO_DISTRIBUTED_INITIALIZATION_METHOD` environment variable and setting it
         to one of the options above.
         """
         if DistributedManager.is_initialized():
@@ -392,7 +392,9 @@ class DistributedManager(object):
             os.environ["NCCL_ASYNC_ERROR_HANDLING"] = "0"
         else:
             os.environ["TORCH_NCCL_ASYNC_ERROR_HANDLING"] = "0"
-        initialization_method = os.getenv("MODULUS_DISTRIBUTED_INITIALIZATION_METHOD")
+        initialization_method = os.getenv(
+            "PHYSICSNEMO_DISTRIBUTED_INITIALIZATION_METHOD"
+        )
         if initialization_method is None:
             try:
                 DistributedManager.initialize_env()
@@ -417,7 +419,7 @@ class DistributedManager(object):
                 "Unknown initialization method "
                 f"{initialization_method}. "
                 "Supported values for "
-                "MODULUS_DISTRIBUTED_INITIALIZATION_METHOD are "
+                "PHYSICSNEMO_DISTRIBUTED_INITIALIZATION_METHOD are "
                 "ENV, SLURM and OPENMPI"
             )
 

@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 try:
     LOCAL_CACHE = os.environ["LOCAL_CACHE"]
 except KeyError:
-    LOCAL_CACHE = os.environ["HOME"] + "/.cache/modulus"
+    LOCAL_CACHE = os.environ["HOME"] + "/.cache/physicsnemo"
 
 
 def _cache_fs(fs):
@@ -204,7 +204,7 @@ def _download_cached(
 class Package:
     """A generic file system abstraction. Can be used to represent local and remote
     file systems. Remote files are automatically fetched and stored in the
-    $LOCAL_CACHE or $HOME/.cache/modulus folder. The `get` method can then be used
+    $LOCAL_CACHE or $HOME/.cache/physicsnemo folder. The `get` method can then be used
     to access files present.
 
     Presently one can use Package with the following directories:
@@ -226,7 +226,7 @@ class Package:
         """Get a local path to the item at ``path``
 
         ``path`` might be a remote file, in which case it is downloaded to a
-        local cache at $LOCAL_CACHE or $HOME/.cache/modulus first.
+        local cache at $LOCAL_CACHE or $HOME/.cache/physicsnemo first.
         """
         return _download_cached(self._fullpath(path), recursive=recursive)
 

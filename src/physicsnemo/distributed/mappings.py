@@ -16,8 +16,8 @@
 
 import torch
 
-from modulus.distributed.manager import DistributedManager
-from modulus.distributed.utils import (
+from physicsnemo.distributed.manager import DistributedManager
+from physicsnemo.distributed.utils import (
     _reduce,
     _split,
     all_gather_v_wrapper,

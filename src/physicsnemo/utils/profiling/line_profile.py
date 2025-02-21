@@ -17,7 +17,7 @@
 from pathlib import Path
 from typing import Any, Callable
 
-from .core import ModulusProfilerWrapper, _Profiler_Singleton
+from .core import PhysicsNeMoProfilerWrapper, _Profiler_Singleton
 
 try:
     from line_profiler import LineProfiler
@@ -29,7 +29,7 @@ except ImportError:
 import warnings
 
 
-class LineProfileWrapper(ModulusProfilerWrapper, metaclass=_Profiler_Singleton):
+class LineProfileWrapper(PhysicsNeMoProfilerWrapper, metaclass=_Profiler_Singleton):
     """Wrapper class for line-by-line profiling using line_profiler package.
 
     This class provides line-level profiling capabilities by wrapping functions
@@ -59,7 +59,7 @@ class LineProfileWrapper(ModulusProfilerWrapper, metaclass=_Profiler_Singleton):
             self._profiler = LineProfiler()
         else:
             warnings.warn(
-                "Line Profiler was requested by the modulus profiler but "
+                "Line Profiler was requested by the physicsnemo profiler but "
                 "isn't install.  Try `pip install line_profiler`."
             )
             self._profiler = None

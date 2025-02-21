@@ -22,8 +22,8 @@ from .config import ProcessGroupConfig, ProcessGroupNode
 # Load and register custom ops:
 from .manager import (
     DistributedManager,
-    ModulusUndefinedGroupError,
-    ModulusUninitializedDistributedManagerWarning,
+    PhysicsNeMoUndefinedGroupError,
+    PhysicsNeMoUninitializedDistributedManagerWarning,
 )
 from .shard_tensor import ShardTensor, scatter_tensor
 from .utils import (

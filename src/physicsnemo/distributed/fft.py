@@ -16,12 +16,16 @@
 
 import torch
 
-from modulus.distributed.manager import DistributedManager
-from modulus.distributed.mappings import (
+from physicsnemo.distributed.manager import DistributedManager
+from physicsnemo.distributed.mappings import (
     gather_from_parallel_region,
     scatter_to_parallel_region,
 )
-from modulus.distributed.utils import distributed_transpose, pad_helper, truncate_helper
+from physicsnemo.distributed.utils import (
+    distributed_transpose,
+    pad_helper,
+    truncate_helper,
+)
 
 
 def conj_pad_helper_2d(tensor, pad_dim, other_dim, new_size):

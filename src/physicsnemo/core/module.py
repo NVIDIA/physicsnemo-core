@@ -26,20 +26,20 @@ from typing import Any, Dict, Union
 
 import torch
 
-import modulus
-from modulus.models.meta import ModelMetaData
-from modulus.registry import ModelRegistry
-from modulus.utils.filesystem import _download_cached, _get_fs
+import physicsnemo
+from physicsnemo.models.meta import ModelMetaData
+from physicsnemo.registry import ModelRegistry
+from physicsnemo.utils.filesystem import _download_cached, _get_fs
 
 
 class Module(torch.nn.Module):
-    """The base class for all network models in Modulus.
+    """The base class for all network models in PhysicsNeMo.
 
     This should be used as a direct replacement for torch.nn.module and provides
     additional functionality for saving and loading models, as well as
     handling file system abstractions.
 
-    There is one important requirement for all models in Modulus. They must
+    There is one important requirement for all models in PhysicsNeMo. They must
     have json serializable arguments in their __init__ function. This is
     required for saving and loading models and allow models to be instantiated
     from a checkpoint.
@@ -52,7 +52,7 @@ class Module(torch.nn.Module):
 
     _file_extension = ".mdlus"  # Set file extension for saving and loading
     __model_checkpoint_version__ = (
-        "0.1.0"  # Used for file versioning and is not the same as modulus version
+        "0.1.0"  # Used for file versioning and is not the same as physicsnemo version
     )
 
     def __new__(cls, *args, **kwargs):
@@ -137,8 +137,8 @@ class Module(torch.nn.Module):
 
         Examples
         --------
-        >>> from modulus.models import Module
-        >>> fcn = Module.instantiate({'__name__': 'FullyConnected', '__module__': 'modulus.models.mlp', '__args__': {'in_features': 10}})
+        >>> from physicsnemo.models import Module
+        >>> fcn = Module.instantiate({'__name__': 'FullyConnected', '__module__': 'physicsnemo.models.mlp', '__args__': {'in_features': 10}})
         >>> fcn
         FullyConnected(
           (layers): ModuleList(
@@ -186,7 +186,7 @@ class Module(torch.nn.Module):
         self.logger.addHandler(handler)
         self.logger.setLevel(logging.DEBUG)
         # TODO: set up debug log
-        # fh = logging.FileHandler(f'modulus-core-{self.meta.name}.log')
+        # fh = logging.FileHandler(f'physicsnemo-core-{self.meta.name}.log')
 
     def save(self, file_name: Union[str, None] = None, verbose: bool = False) -> None:
         """Simple utility for saving just the model
@@ -218,9 +218,9 @@ class Module(torch.nn.Module):
             with open(local_path / "args.json", "w") as f:
                 json.dump(self._args, f)
 
-            # Save the modulus version and git hash (if available)
+            # Save the physicsnemo version and git hash (if available)
             metadata_info = {
-                "modulus_version": modulus.__version__,
+                "physicsnemo_version": physicsnemo.__version__,
                 "mdlus_file_version": self.__model_checkpoint_version__,
             }
 
@@ -368,7 +368,7 @@ class Module(torch.nn.Module):
     def from_torch(
         torch_model_class: torch.nn.Module, meta: ModelMetaData = None
     ) -> "Module":
-        """Construct a Modulus module from a PyTorch module
+        """Construct a PhysicsNeMo module from a PyTorch module
 
         Parameters
         ----------
@@ -383,7 +383,7 @@ class Module(torch.nn.Module):
         """
 
         # Define an internal class as before
-        class ModulusModel(Module):
+        class PhysicsNeMoModel(Module):
             def __init__(self, *args, **kwargs):
                 super().__init__(meta=meta)
                 self.inner_model = torch_model_class(*args, **kwargs)
@@ -411,18 +411,18 @@ class Module(torch.nn.Module):
         ]
         init_signature = inspect.Signature(params)
 
-        # Replace ModulusModel.__init__ signature with new init signature
-        ModulusModel.__init__.__signature__ = init_signature
+        # Replace PhysicsNeMoModel.__init__ signature with new init signature
+        PhysicsNeMoModel.__init__.__signature__ = init_signature
 
         # Generate a unique name for the created class
-        new_class_name = f"{torch_model_class.__name__}ModulusModel"
-        ModulusModel.__name__ = new_class_name
+        new_class_name = f"{torch_model_class.__name__}PhysicsNeMoModel"
+        PhysicsNeMoModel.__name__ = new_class_name
 
         # Add this class to the dict of models classes
         registry = ModelRegistry()
-        registry.register(ModulusModel, new_class_name)
+        registry.register(PhysicsNeMoModel, new_class_name)
 
-        return ModulusModel
+        return PhysicsNeMoModel
 
     @property
     def device(self) -> torch.device:

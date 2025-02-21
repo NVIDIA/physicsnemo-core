@@ -19,10 +19,10 @@ from dataclasses import dataclass
 
 @dataclass
 class ModelMetaData:
-    """Data class for storing essential meta data needed for all Modulus Models"""
+    """Data class for storing essential meta data needed for all PhysicsNeMo Models"""
 
     # Model info
-    name: str = "ModulusModule"
+    name: str = "PhysicsNeMoModule"
     # Optimization
     jit: bool = False
     cuda_graphs: bool = False

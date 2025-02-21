@@ -23,10 +23,10 @@ import torch
 from torch.cuda.amp import GradScaler
 from torch.optim.lr_scheduler import _LRScheduler
 
-import modulus
-from modulus.distributed import DistributedManager
-from modulus.launch.logging import PythonLogger
-from modulus.utils.capture import _StaticCapture
+import physicsnemo
+from physicsnemo.distributed import DistributedManager
+from physicsnemo.launch.logging import PythonLogger
+from physicsnemo.utils.capture import _StaticCapture
 
 optimizer = NewType("optimizer", torch.optim)
 scheduler = NewType("scheduler", _LRScheduler)
@@ -62,7 +62,7 @@ def _get_checkpoint_filename(
     saving : bool, optional
         Get filename for saving a new checkpoint, by default False
     model_type : str
-        Model type, by default "mdlus" for Modulus models and "pt" for PyTorch models
+        Model type, by default "mdlus" for PhysicsNeMo models and "pt" for PyTorch models
 
 
     Returns
@@ -91,7 +91,7 @@ def _get_checkpoint_filename(
         Path(path).resolve() / f"{base_name}.{model_parallel_rank}"
     )
 
-    # File extension for Modulus models or PyTorch models
+    # File extension for PhysicsNeMo models or PyTorch models
     file_extension = ".mdlus" if model_type == "mdlus" else ".pt"
 
     # If epoch is provided load that file
@@ -158,7 +158,7 @@ def _unique_model_names(
             model0 = model0.module
         # Base name of model is meta.name unless pytorch model
         base_name = model0.__class__.__name__
-        if isinstance(model0, modulus.models.Module):
+        if isinstance(model0, physicsnemo.models.Module):
             base_name = model0.meta.name
         # If we have multiple models of the same name, introduce another index
         if base_name in model_dict:
@@ -191,7 +191,7 @@ def save_checkpoint(
 
     This will save a training checkpoint in the provided path following the file naming
     convention "checkpoint.{model parallel id}.{epoch/index}.mdlus". The load checkpoint
-    method in Modulus core can then be used to read this file.
+    method in PhysicsNeMo core can then be used to read this file.
 
     Parameters
     ----------
@@ -226,7 +226,9 @@ def save_checkpoint(
         models = _unique_model_names(models)
         for name, model in models.items():
             # Get model type
-            model_type = "mdlus" if isinstance(model, modulus.models.Module) else "pt"
+            model_type = (
+                "mdlus" if isinstance(model, physicsnemo.models.Module) else "pt"
+            )
 
             # Get full file path / name
             file_name = _get_checkpoint_filename(
@@ -234,7 +236,7 @@ def save_checkpoint(
             )
 
             # Save state dictionary
-            if isinstance(model, modulus.models.Module):
+            if isinstance(model, physicsnemo.models.Module):
                 model.save(file_name)
             else:
                 torch.save(model.state_dict(), file_name)
@@ -287,7 +289,7 @@ def load_checkpoint(
 ) -> int:
     """Checkpoint loading utility
 
-    This loader is designed to be used with the save checkpoint utility in Modulus
+    This loader is designed to be used with the save checkpoint utility in PhysicsNeMo
     Launch. Given a path, this method will try to find a checkpoint and load state
     dictionaries into the provided training objects.
 
@@ -330,7 +332,9 @@ def load_checkpoint(
         models = _unique_model_names(models)
         for name, model in models.items():
             # Get model type
-            model_type = "mdlus" if isinstance(model, modulus.models.Module) else "pt"
+            model_type = (
+                "mdlus" if isinstance(model, physicsnemo.models.Module) else "pt"
+            )
 
             # Get full file path / name
             file_name = _get_checkpoint_filename(
@@ -342,7 +346,7 @@ def load_checkpoint(
                 )
                 continue
             # Load state dictionary
-            if isinstance(model, modulus.models.Module):
+            if isinstance(model, physicsnemo.models.Module):
                 model.load(file_name)
             else:
                 model.load_state_dict(torch.load(file_name, map_location=device))

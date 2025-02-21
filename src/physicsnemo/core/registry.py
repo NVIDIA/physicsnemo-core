@@ -20,7 +20,7 @@ from typing import List, Union
 # This import is required for compatibility with doctests.
 import importlib_metadata
 
-import modulus
+import physicsnemo
 
 
 # This model registry follows conventions similar to fsspec,
@@ -40,20 +40,22 @@ class ModelRegistry:
     @staticmethod
     def _construct_registry() -> dict:
         registry = {}
-        entrypoints = entry_points(group="modulus.models")
+        entrypoints = entry_points(group="physicsnemo.models")
         for entry_point in entrypoints:
             registry[entry_point.name] = entry_point
         return registry
 
-    def register(self, model: "modulus.Module", name: Union[str, None] = None) -> None:
+    def register(
+        self, model: "physicsnemo.Module", name: Union[str, None] = None
+    ) -> None:
         """
-        Registers a modulus model in the model registry under the provided name. If no name
+        Registers a physicsnemo model in the model registry under the provided name. If no name
         is provided, the model's name (from its `__name__` attribute) is used. If the
         name is already in use, raises a ValueError.
 
         Parameters
         ----------
-        model : modulus.Module
+        model : physicsnemo.Module
             The model to be registered. Can be an instance of any class.
         name : str, optional
             The name to register the model under. If None, the model's name is used.
@@ -64,10 +66,10 @@ class ModelRegistry:
             If the provided name is already in use in the registry.
         """
 
-        # Check if model is a modulus model
-        if not issubclass(model, modulus.Module):
+        # Check if model is a physicsnemo model
+        if not issubclass(model, physicsnemo.Module):
             raise ValueError(
-                f"Only subclasses of modulus.Module can be registered. "
+                f"Only subclasses of physicsnemo.Module can be registered. "
                 f"Provided model is of type {type(model)}"
             )
 
@@ -82,7 +84,7 @@ class ModelRegistry:
         # Add this class to the dict of model registry
         self._model_registry[name] = model
 
-    def factory(self, name: str) -> "modulus.Module":
+    def factory(self, name: str) -> "physicsnemo.Module":
         """
         Returns a registered model given its name.
 
@@ -93,7 +95,7 @@ class ModelRegistry:
 
         Returns
         -------
-        model : modulus.Module
+        model : physicsnemo.Module
             The registered model.
 
         Raises

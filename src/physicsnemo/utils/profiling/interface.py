@@ -32,7 +32,7 @@ except ImportError:
 
 class Profiler(metaclass=_Profiler_Singleton):
     """
-    Profiler Class to enable easy, simple to configure profiling tools in modulus.
+    Profiler Class to enable easy, simple to configure profiling tools in physicsnemo.
 
     This is meant to be used as a reusable context manager for profile capturing.
     Integrate it into StreamCapture for simplest use, after configuration.  But, you
@@ -53,7 +53,7 @@ class Profiler(metaclass=_Profiler_Singleton):
     # Keep a list of configured, singleton profilers
     _profilers = []
 
-    _output_top: Path = Path("./modulus_profiling_outputs/")
+    _output_top: Path = Path("./physicsnemo_profiling_outputs/")
 
     # A list of functions to capture for decoration _before_ all the profilers are initialized
     _decoration_registry = []
@@ -198,9 +198,9 @@ class Profiler(metaclass=_Profiler_Singleton):
         name = f"<Profiler at {hex(id(self))}>"
 
         if self.initialized:
-            s = f"Activated Modulus {name} with [{' '.join([str(_P) for _P in self._profilers])}] profilers."
+            s = f"Activated PhysicsNeMo {name} with [{' '.join([str(_P) for _P in self._profilers])}] profilers."
         else:
-            s = f"Un-Activated Modulus {name}"
+            s = f"Un-Activated PhysicsNeMo {name}"
 
         return s
 

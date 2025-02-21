@@ -21,21 +21,21 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-from modulus.distributed import DistributedManager
+from physicsnemo.distributed import DistributedManager
 
 
-class ModulusProfilerWrapper(ContextDecorator):
+class PhysicsNeMoProfilerWrapper(ContextDecorator):
     """
     Abstract class to wrap a profiler interface.
 
-    Modulus provides some useful profiling tools and configurations
+    PhysicsNeMo provides some useful profiling tools and configurations
     out of the box, but also is designed to enable other tools to plug
     in seamlessly.  If you annotate / decorate / wrap your code, you
     can attach a new profiler to your runs and activate it as well.
 
     You can also quickly and efficiently swap profiling tools without
     modifying model code: deactivate one profiler, reactivate another,
-    and modulus will automatically handle the details.
+    and physicsnemo will automatically handle the details.
     """
 
     # This private state class is used to ensure only one state is active at a time.
@@ -227,7 +227,7 @@ class _Profiler_Singleton(type):
     arbitrary files.  This is especially true for decorators and context
     managers that may need to exist across files.
 
-    To handle this, all profiler wrappers (which inherit from ModulusProfilerWrapper)
+    To handle this, all profiler wrappers (which inherit from PhysicsNeMoProfilerWrapper)
     are implemented as class-based singletons.  That means when you create a pytorch
     profiler, it is created one time and reused at every file that also creates one.
 
@@ -257,7 +257,7 @@ class _Profiler_Singleton(type):
 
 
 class ProfileRegistry:
-    """A registry for managing profiler instances in Modulus.
+    """A registry for managing profiler instances in PhysicsNeMo.
 
     This class provides a centralized way to register and retrieve profiler instances.
     It maintains two internal data structures:
