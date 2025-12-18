@@ -18,22 +18,10 @@ from __future__ import annotations
 
 import warnings
 from importlib.metadata import EntryPoint, entry_points
-from typing import List, Union
+from typing import TYPE_CHECKING, Dict, List, Union
 
-# NOTE: This is for backport compatibility, some entry points seem to be using this old class
-# Exact cause of this is unknown but it seems to be related to multiple versions
-# of importlib being present in the environment
-ENTRY_POINT_CLASSES = [
-    EntryPoint,
-]
-try:
-    from importlib_metadata import EntryPoint as EntryPointOld  # noqa: E402
-
-    ENTRY_POINT_CLASSES.append(EntryPointOld)
-except ImportError:
-    pass
-
-import physicsnemo  # noqa: E402
+if TYPE_CHECKING:
+    from physicsnemo.core.module import Module
 
 
 # This model registry follows conventions similar to fsspec,
@@ -51,8 +39,8 @@ class ModelRegistry:
         return obj
 
     @staticmethod
-    def _construct_registry() -> dict:
-        registry = {}
+    def _construct_registry() -> Dict[str, type["Module"] | EntryPoint]:
+        registry: Dict[str, type["Module"] | EntryPoint] = {}
         entrypoints = entry_points(group="physicsnemo.models")
         for entry_point in entrypoints:
             registry[entry_point.name] = entry_point
@@ -74,9 +62,7 @@ class ModelRegistry:
 
         return registry
 
-    def register(
-        self, model: type[physicsnemo.Module], name: Union[str, None] = None
-    ) -> None:
+    def register(self, model: type["Module"], name: Union[str, None] = None) -> None:
         """
         Registers a physicsnemo model class in the model registry under the provided name. If no name
         is provided, the model's name (from its `__name__` attribute) is used. If the
@@ -84,38 +70,60 @@ class ModelRegistry:
 
         Parameters
         ----------
-        model : physicsnemo.Module
+        model : physicsnemo.core.Module
             The model class to be registered.
         name : str, optional
-            The name to register the model under. If None, the model's name is used.
+            The name to register the model under. If None, the model class name
+            is used.
 
         Raises
         ------
         ValueError
             If the provided name is already in use in the registry.
+
+        Examples
+        --------
+        Example 1: Register a model class using its default name (from ``__name__``):
+
+        >>> from physicsnemo.core import Module, ModelRegistry
+        >>> # Define a custom model class
+        >>> class MyCustomModel(Module):
+        ...     def __init__(self, hidden_size):
+        ...         super().__init__()
+        ...         self.hidden_size = hidden_size
+        ...
+        ...     def forward(self, x):
+        ...         return x
+        >>> # Get the registry instance
+        >>> registry = ModelRegistry()
+        >>> # Register the model without specifying a name
+        >>> # The class name 'MyCustomModel' will be used automatically
+        >>> registry.register(MyCustomModel)
+        >>> # Retrieve the model class from the registry
+        >>> ModelClass = registry.factory('MyCustomModel')
+        >>> # Instantiate the model
+        >>> model = ModelClass(hidden_size=128)
+
+
         """
 
-        # Check if model is a physicsnemo model
-        if not issubclass(model, physicsnemo.Module):
-            raise ValueError(
-                f"Only subclasses of physicsnemo.Module can be registered. "
-                f"Provided model is of type {type(model)}"
-            )
-
-        # If no name provided, use the model's name
+        # If no name provided, use the model class name
         if name is None:
             name = model.__name__
 
         # Check if name already in use
         if name in self._model_registry:
-            raise ValueError(f"Name {name} already in use")
+            raise ValueError(
+                f"Name {name} already in use.\n"
+                f"Current registered models are: {sorted(self.list_models())}"
+            )
 
         # Add this class to the dict of model registry
         self._model_registry[name] = model
 
-    def factory(self, name: str) -> "physicsnemo.Module":
+    def factory(self, name: str) -> type["Module"]:
         """
-        Returns a registered model given its name.
+        Returns a registered model class given its name.
 
         Parameters
         ----------
@@ -124,7 +132,7 @@ class ModelRegistry:
 
         Returns
         -------
-        model : physicsnemo.Module
+        model : physicsnemo.core.Module
             The registered model.
 
         Raises
@@ -135,11 +143,16 @@ class ModelRegistry:
 
         model = self._model_registry.get(name)
         if model is not None:
-            if isinstance(model, tuple(ENTRY_POINT_CLASSES)):
+            if isinstance(model, EntryPoint):
                 model = model.load()
+                # Update the registry with the loaded object:
+                self._model_registry[name] = model
             return model
 
-        raise KeyError(f"No model is registered under the name {name}")
+        raise KeyError(
+            f"No model is registered under the name {name}. "
+            f"Current registered models are: {sorted(self.list_models())}"
+        )
 
     def list_models(self) -> List[str]:
         """

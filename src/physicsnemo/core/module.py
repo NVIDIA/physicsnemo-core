@@ -33,10 +33,9 @@ from typing import Any, Dict, Optional, Set, Union
 
 import torch
 
-import physicsnemo
-from physicsnemo.models.meta import ModelMetaData
-from physicsnemo.registry import ModelRegistry
-from physicsnemo.utils.filesystem import _download_cached, _get_fs
+from physicsnemo.core.filesystem import _download_cached, _get_fs
+from physicsnemo.core.meta import ModelMetaData
+from physicsnemo.core.registry import ModelRegistry
 
 # Used for saving checkpoints of nested modules
 _BASE_CKPT_PREFIX = "__physicsnemo.Module__"
@@ -145,6 +144,22 @@ class Module(torch.nn.Module):
         # Create nested model with converted torch modules
         model = PNMMyModel(inner_model=PNMInnerModel(size=128))
 
+    When subclassing ``Module``, you can pass ``register=True`` as a class argument
+    to automatically register the class in the model registry. This allows the class to be retrieved later by name using
+    the :class:`~physicsnemo.core.registry.ModelRegistry`:
+
+    >>> from physicsnemo.core import Module, ModelMetaData, ModelRegistry
+    >>> class MyCustomModelA(Module, register=True):
+    ...     def __init__(self, hidden_dim=64):
+    ...         super().__init__(meta=ModelMetaData())
+    ...         self.hidden_dim = hidden_dim
+    >>> # The class is now registered and can be retrieved by name
+    >>> registry = ModelRegistry()
+    >>> ModelClass = registry.factory('MyCustomModelA')
+    >>> model = ModelClass(hidden_dim=128)
+    >>> model.hidden_dim
+    128
+
     """
 
     _file_extension = ".mdlus"  # Set file extension for saving and loading
@@ -196,6 +211,22 @@ class Module(torch.nn.Module):
         self.meta = meta
         self.register_buffer("device_buffer", torch.empty(0))
         self._setup_logger()
+
+    def __init_subclass__(cls, *, register=False, **kwargs):
+        """
+        Register the subclass of Module in the model registry if register is
+        True.
+
+        Parameters
+        ----------
+        register : bool, optional, default=False
+            For internal use only. Whether to register the subclass in the
+            model registry.
+        """
+        super().__init_subclass__()
+        if register:
+            registry = ModelRegistry()
+            registry.register(cls, cls.__name__)
 
     def _setup_logger(self):
         self.logger = logging.getLogger("core.module")
@@ -293,13 +324,14 @@ class Module(torch.nn.Module):
         AttributeError
             If the class cannot be found.
         """
+
         _cls_name = arg_dict["__name__"]
         registry = ModelRegistry()
 
         if cls.__name__ == arg_dict["__name__"]:  # If cls is the class
-            return cls
+            _cls = cls
         elif _cls_name in registry.list_models():  # Built in registry
-            return registry.factory(_cls_name)
+            _cls = registry.factory(_cls_name)
         else:
             try:
                 # Check if module is using modulus import and change it to physicsnemo instead
@@ -321,14 +353,21 @@ class Module(torch.nn.Module):
                 _cls = cls
 
         # This works with the importlib.metadata.EntryPoint
-        if isinstance(_cls, importlib.metadata.EntryPoint):
+        # if isinstance(_cls, importlib.metadata.EntryPoint):
+        if "EntryPoint" in str(type(_cls)):
+            # I hate myself for this.  Somehow, we've got crossvoer pollution from
+            # importlib_metadata.EntryPoint.
             _cls = _cls.load()
 
         return _cls
 
     @classmethod
     def instantiate(cls, arg_dict: Dict[str, Any]) -> "Module":
-        """Instantiate a model from a dictionary of arguments
+        """
+        Instantiate a model from a dictionary of arguments. This method is
+        reserved for advanced and internal use cases. For most use cases, it
+        is recommended to instantiate the model using standard instantiation
+        mechanisms.
 
         Parameters
         ----------
@@ -345,28 +384,20 @@ class Module(torch.nn.Module):
 
         Examples
         --------
-        >>> from physicsnemo.models import Module
-        >>> from physicsnemo.registry import ModelRegistry
-        >>> registry = ModelRegistry()
-        >>> model_entry = registry.factory('FullyConnected')
-        >>> fcn = model_entry(**{'in_features': 10})
-        >>> fcn
-        FullyConnected(
-          (layers): ModuleList(
-            (0): FCLayer(
-              (activation_fn): SiLU()
-              (linear): Linear(in_features=10, out_features=512, bias=True)
-            )
-            (1-5): 5 x FCLayer(
-              (activation_fn): SiLU()
-              (linear): Linear(in_features=512, out_features=512, bias=True)
-            )
-          )
-          (final_layer): FCLayer(
-            (activation_fn): Identity()
-            (linear): Linear(in_features=512, out_features=512, bias=True)
-          )
-        )
+        >>> from physicsnemo.core.module import Module
+        >>> # Define the argument dictionary with the three required keys
+        >>> arg_dict = {
+        ...     '__name__': 'FullyConnected',
+        ...     '__module__': 'physicsnemo.models.mlp.fully_connected',
+        ...     '__args__': {'in_features': 10, 'out_features': 5}
+        ... }
+        >>> # Instantiate the model using the class method
+        >>> model = Module.instantiate(arg_dict)
+        >>> # Verify the model was created with the correct parameters
+        >>> x = torch.randn(100, 10)
+        >>> output = model(x)
+        >>> output.shape
+        torch.Size([100, 5])
         """
         _cls = cls._get_class_from_args(arg_dict)
         return _cls(**arg_dict["__args__"])
@@ -376,14 +407,14 @@ class Module(torch.nn.Module):
         self.logger.handlers.clear()
         handler = logging.StreamHandler()
         formatter = logging.Formatter(
-            f"[%(asctime)s - %(levelname)s - {self.meta.name}] %(message)s",
+            f"[%(asctime)s - %(levelname)s - {type(self).__name__}] %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
         handler.setFormatter(formatter)
         self.logger.addHandler(handler)
         self.logger.setLevel(logging.DEBUG)
         # TODO: set up debug log
-        # fh = logging.FileHandler(f'physicsnemo-core-{self.meta.name}.log')
+        # fh = logging.FileHandler(f'physicsnemo-core-{type(self).__name__}.log')
 
     def save(
         self,
@@ -398,8 +429,7 @@ class Module(torch.nn.Module):
         ----------
         file_name : Union[str,None], optional, default=None
             File name to save the model checkpoint to. When ``None`` is provided it will default to
-            the model's name set in the meta data (the model's metadata must
-            have a 'name' attribute in this case).
+            the model's class name.
         verbose : bool, optional, default=False
             Whether to save the model in verbose mode which will include git hash, etc.
         legacy_format : bool, optional, default=False
@@ -415,8 +445,7 @@ class Module(torch.nn.Module):
         --------
         >>> from physicsnemo.models.mlp import FullyConnected
         >>> model = FullyConnected(in_features=32, out_features=64)
-        >>> # Save a checkpoint with the default file name 'FullyConnected.mdlus'.
-        >>> # In this case, the model.meta.name coincides with the model class name, but that is not always the case.
+        >>> # Save a checkpoint with the default file name 'FullyConnected.mdlus' (using the class name).
         >>> model.save()
         >>> # Save a checkpoint to a specified file name 'my_model.mdlus'
         >>> model.save("my_model.mdlus")
@@ -456,7 +485,8 @@ class Module(torch.nn.Module):
             ------
             TypeError
                 If an argument is a ``torch.nn.Module`` instance that has not been converted
-                to a ``physicsnemo.Module`` using ``Module.from_torch``.
+                to a ``physicsnemo.Module`` using
+                :meth:`~physicsnemo.core.module.Module.from_torch`.
             """
 
             # Pointer to args["__args__"] for submodules
@@ -502,7 +532,7 @@ class Module(torch.nn.Module):
 
         # Save the physicsnemo version and git hash (if available)
         metadata_info = {
-            "physicsnemo_version": physicsnemo.__version__,
+            "physicsnemo_version": importlib.metadata.version("nvidia-physicsnemo"),
             "mdlus_file_version": self.__model_checkpoint_version__,
         }
 
@@ -522,15 +552,9 @@ class Module(torch.nn.Module):
         # information
         _save_process(self, _args, metadata_info)
 
-        # If file_name is not provided, use the model's name from the metadata
+        # If file_name is not provided, use the model's class name
         if file_name is None:
-            meta_name = getattr(self.meta, "name", None)
-            if meta_name is None:
-                raise ValueError(
-                    "Model metadata does not have a 'name' attribute, please set it "
-                    "explicitly or pass a 'file_name' argument to save a checkpoint."
-                )
-            file_name = f"{meta_name}.mdlus"
+            file_name = f"{type(self).__name__}.mdlus"
 
         # Write checkpoint file
         fs = _get_fs(file_name)
@@ -639,7 +663,7 @@ class Module(torch.nn.Module):
         """
         Utility method for loading the model weights from a '.mdlus'
         checkpoint file. Unlike
-        :meth:`~physicsnemo.models.module.Module.from_checkpoint`, this method
+        :meth:`~physicsnemo.core.module.Module.from_checkpoint`, this method
         *does not* instantiate the model, but rather loads the ``state_dict`` for an
         already instantiated model.
 
@@ -747,7 +771,7 @@ class Module(torch.nn.Module):
         file_name: str,
         override_args: Optional[Dict[str, Any]] = None,
         strict: bool = True,
-    ) -> physicsnemo.Module:
+    ) -> "Module":
         """
         Utility class method for instantiating and loading a ``Module``
         instance from a '.mdlus' checkpoint file.
@@ -1066,20 +1090,163 @@ class Module(torch.nn.Module):
 
     @staticmethod
     def from_torch(
-        torch_model_class: type[torch.nn.Module], meta: ModelMetaData | None = None
+        torch_model_class: type[torch.nn.Module],
+        meta: ModelMetaData | None = None,
+        name: str | None = None,
+        register: bool = False,
     ) -> type[Module]:
-        """Construct a PhysicsNeMo module from a PyTorch module
+        """
+        Construct a PhysicsNeMo module from a PyTorch module. The resulting
+        class is a PhysicsNeMo Module class. Any instance of this class will be
+        a PhysicsNeMo Module instance with an attribute ``inner_model`` that is an
+        instance of the PyTorch model class.
 
         Parameters
         ----------
         torch_model_class : torch.nn.Module
             PyTorch module class
-        meta : ModelMetaData, optional
-            Meta data for the model, by default None
+        meta : ModelMetaData, optional, default=None
+            Meta data for the model.
+        name : str, optional, default=None
+            Name of the PhysicsNeMo model class. Used for registering the class in the
+            model registry. If None, the name of the PyTorch model class is
+            used.
+        register : bool, optional, default=False
+            Whether to register the class in the model registry. If True, the
+            class will be registered and can be retrieved later using
+            ``ModelRegistry().factory(name)``.
+
+            .. important::
+
+                To be able to later load the model with
+                :meth:`~physicsnemo.core.module.Module.from_checkpoint`, it is
+                necessary to register the class in the model registry by setting
+                ``register=True``. A class created via ``from_torch`` that is not
+                registered will not be able to be loaded with ``from_checkpoint``.
 
         Returns
         -------
         Module
+
+        Examples
+        --------
+        Example 1: Convert a PyTorch model to PhysicsNeMo without specifying a name:
+
+        >>> import torch
+        >>> import torch.nn as nn
+        >>> from physicsnemo.core import Module, ModelMetaData, ModelRegistry
+        >>> # Define a simple MLP in PyTorch
+        >>> class SimpleMLP(nn.Module):
+        ...     def __init__(self, input_size, hidden_size, output_size):
+        ...         super().__init__()
+        ...         self.input_size = input_size
+        ...         self.hidden_size = hidden_size
+        ...         self.output_size = output_size
+        ...         self.fc1 = nn.Linear(input_size, hidden_size)
+        ...         self.relu = nn.ReLU()
+        ...         self.fc2 = nn.Linear(hidden_size, output_size)
+        ...
+        ...     def forward(self, x):
+        ...         x = self.fc1(x)
+        ...         x = self.relu(x)
+        ...         x = self.fc2(x)
+        ...         return x
+        >>> # Convert PyTorch model to PhysicsNeMo Module without registering
+        >>> PNMSimpleMLP = Module.from_torch(SimpleMLP, meta=ModelMetaData())
+        >>> # The physicsnemo class name is the same as the PyTorch class name
+        >>> PNMSimpleMLP.__name__
+        'SimpleMLP'
+        >>> # Instantiate the PhysicsNeMo model
+        >>> model = PNMSimpleMLP(input_size=10, hidden_size=64, output_size=5)
+        >>> # Access the inner PyTorch model
+        >>> assert model.inner_model.input_size == 10
+        >>> assert model.inner_model.hidden_size == 64
+        >>> assert model.inner_model.output_size == 5
+        >>> # Use the model for inference
+        >>> x = torch.randn(32, 10)
+        >>> output = model(x)
+        >>> output.shape
+        torch.Size([32, 5])
+        >>> # Cannot retrieve the model class from the registry because it is not registered
+
+        Example 2: Convert a PyTorch model with a custom name:
+
+        >>> import torch
+        >>> import torch.nn as nn
+        >>> from physicsnemo.core import Module, ModelMetaData, ModelRegistry
+        >>> # Define a simple MLP in PyTorch
+        >>> class SimpleMLP(nn.Module):
+        ...     def __init__(self, input_size, hidden_size, output_size):
+        ...         super().__init__()
+        ...         self.input_size = input_size
+        ...         self.hidden_size = hidden_size
+        ...         self.output_size = output_size
+        ...         self.fc1 = nn.Linear(input_size, hidden_size)
+        ...         self.relu = nn.ReLU()
+        ...         self.fc2 = nn.Linear(hidden_size, output_size)
+        ...
+        ...     def forward(self, x):
+        ...         x = self.fc1(x)
+        ...         x = self.relu(x)
+        ...         x = self.fc2(x)
+        ...         return x
+        >>> # Convert with a custom name
+        >>> PNMSimpleMLP = Module.from_torch(
+        ...     SimpleMLP,
+        ...     meta=ModelMetaData(),
+        ...     name='CustomSimpleMLP'
+        ... )
+        >>> # The physicsnemo class name is defined by the name parameter
+        >>> PNMSimpleMLP.__name__
+        'CustomSimpleMLP'
+        >>> # Instantiate the PhysicsNeMo model
+        >>> model = PNMSimpleMLP(input_size=10, hidden_size=64, output_size=5)
+        >>> # Access the inner PyTorch model
+        >>> assert model.inner_model.input_size == 10
+        >>> assert model.inner_model.hidden_size == 64
+        >>> assert model.inner_model.output_size == 5
+        >>> # Cannot retrieve the model class from the registry because it is not registered
+
+
+        >>> import torch
+        >>> import torch.nn as nn
+        >>> from physicsnemo.core import Module, ModelMetaData, ModelRegistry
+        >>> # Define a simple MLP in PyTorch
+        >>> class SimpleMLP(nn.Module):
+        ...     def __init__(self, input_size, hidden_size, output_size):
+        ...         super().__init__()
+        ...         self.input_size = input_size
+        ...         self.hidden_size = hidden_size
+        ...         self.output_size = output_size
+        ...         self.fc1 = nn.Linear(input_size, hidden_size)
+        ...         self.relu = nn.ReLU()
+        ...         self.fc2 = nn.Linear(hidden_size, output_size)
+        ...
+        ...     def forward(self, x):
+        ...         x = self.fc1(x)
+        ...         x = self.relu(x)
+        ...         x = self.fc2(x)
+        ...         return x
+        >>> # Convert with register=True to add to the model registry
+        >>> PNMSimpleMLP = Module.from_torch(
+        ...     SimpleMLP,
+        ...     meta=ModelMetaData(),
+        ...     name='RegisteredMLP',
+        ...     register=True
+        ... )
+        >>> # The class is now registered and can be retrieved by name
+        >>> registry = ModelRegistry()
+        >>> ModelClass = registry.factory('RegisteredMLP')
+        >>> isinstance(ModelClass, type) and issubclass(ModelClass, Module)
+        True
+        >>> # The class name is defined by the name parameter
+        >>> ModelClass.__name__
+        'RegisteredMLP'
+        >>> # Instantiate the model from the registry
+        >>> model = ModelClass(input_size=10, hidden_size=64, output_size=5)
+        >>> model.inner_model.input_size
+        10
+
         """
 
         # Define an internal class as before
@@ -1116,12 +1283,13 @@ class Module(torch.nn.Module):
         PhysicsNeMoModel.__init__.__signature__ = init_signature
 
         # Generate a unique name for the created class
-        new_class_name = f"{torch_model_class.__name__}PhysicsNeMoModel"
+        new_class_name = f"{torch_model_class.__name__}" if name is None else name
         PhysicsNeMoModel.__name__ = new_class_name
 
-        # Add this class to the dict of models classes
-        registry = ModelRegistry()
-        registry.register(PhysicsNeMoModel, new_class_name)
+        # Register the class in the model registry if requested
+        if register:
+            registry = ModelRegistry()
+            registry.register(PhysicsNeMoModel, new_class_name)
 
         return PhysicsNeMoModel
 
