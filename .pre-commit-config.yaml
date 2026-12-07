@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023 - 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/NVIDIA/physicsnemo-testing
+    rev: v0.1.0
+    hooks:
+      - id: interrogate
+        args: [--baseline, test/interrogate_baseline.txt]
+        exclude: ^test/
+      - id: license
+        files: \.(py|pyi|yaml|yml|toml)$
+        exclude: ^\.split/
+
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.49.1
+    hooks:
+      - id: markdownlint
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.37.1
+    hooks:
+      - id: yamllint
+        args: [--strict]
+        files: ^\.github/|^\.[^/]+\.ya?ml$
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=5000]
+
+  # Local hook: physicsnemo lives under src/, which grimp only finds on
+  # PYTHONPATH. Dependencies stay uninstalled on purpose; the untracked-imports
+  # contract flags any import it cannot resolve to [project].dependencies.
+  - repo: local
+    hooks:
+      - id: import-linter
+        name: import-linter
+        entry: env PYTHONPATH=src lint-imports --verbose
+        language: python
+        pass_filenames: false
+        types: [python]
+        additional_dependencies:
+          - import-linter==2.15
+          - packaging==26.3
+          - nvidia-physicsnemo-testing @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.0

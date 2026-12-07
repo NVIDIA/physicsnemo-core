@@ -1,0 +1,13 @@
+# interrogate_baseline.txt
+# Known undocumented items (grandfathered). Each line: filepath:item_name
+# New code must have docstrings. Remove entries as docstrings are backfilled.
+# Regenerate: physicsnemo-docstring-coverage --generate-baseline
+src/physicsnemo/core/module.py:Module.from_torch.PhysicsNeMoModel
+src/physicsnemo/core/registry.py:ModelRegistry
+src/physicsnemo/distributed/fft.py:conj_pad_helper_2d
+src/physicsnemo/distributed/utils.py:compute_split_shapes
+src/physicsnemo/distributed/utils.py:split_tensor_along_dim
+src/physicsnemo/utils/logging/wandb.py:alert
+src/physicsnemo/utils/logging/wandb.py:initialize_wandb
+src/physicsnemo/utils/logging/wandb.py:is_wandb_initialized
+src/physicsnemo/utils/memory.py:srt2bool

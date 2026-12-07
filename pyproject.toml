@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023 - 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nvidia-physicsnemo-core"
+description = "PhysicsNeMo core: base Module, registry, distributed manager and utilities."
+readme = "README.md"
+authors = [{ name = "NVIDIA PhysicsNeMo Team" }]
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11,<3.15"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dynamic = ["version"]
+# Exactly what physicsnemo.core, .distributed and .utils import; the
+# import-linter contract in .importlinter fails on anything undeclared.
+dependencies = [
+    "torch>=2.13.0",
+    "warp-lang>=1.17.0",
+    "numpy>=2.2.6",
+    "fsspec>=2026.9.0",
+    "s3fs>=2026.9.0",
+    "obstore>=0.6.0",
+    "requests>=2.34.2",
+    # Retain a direct floor for urllib3's decompression-bomb security fixes.
+    "urllib3>=2.8.0",
+    "tqdm>=4.70.1",
+    "packaging>=26.0",
+    "GitPython>=3.1.62",
+    "importlib-metadata>=9.0.1",
+    "jaxtyping>=0.3.11",
+    "nvtx>=0.2.16",
+    "tensordict>=0.15.3,<0.16.0",
+    "termcolor>=3.3.0",
+    "treelib>=1.8.0",
+]
+
+[project.optional-dependencies]
+utils-extras = [
+    "wandb>=0.30.0",
+    "mlflow>=3.16.1",
+    "line_profiler>=5.0.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/NVIDIA/physicsnemo-core"
+Issues = "https://github.com/NVIDIA/physicsnemo-core/issues"
+
+[dependency-groups]
+dev = [
+    "nvidia-physicsnemo-testing[ci] @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.0",
+    "coverage>=7.16.2",
+    "pre-commit>=4.6.2",
+    "pytest>=9.1.1",
+    "pytest-timeout>=2.4.0",
+    "pytest-testmon>=2.2.0",
+    "ruff>=0.14.8",
+]
+
+[tool.hatch.version]
+path = "src/physicsnemo/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/physicsnemo"]
+
+[tool.ruff]
+lint.select = ["E", "F", "S", "I", "PERF"]
+lint.fixable = ["I"]
+lint.isort.known-first-party = ["physicsnemo"]
+# Never enforce E501 (line length), S311 (random number generators) or F722,
+# which breaks jaxtyping annotations.
+lint.ignore = ["E501", "S311", "F722"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"test/**/*.py" = ["S101"]

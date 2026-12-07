@@ -1,0 +1,58 @@
+[importlinter]
+root_package = physicsnemo
+include_external_packages = True
+exclude_type_checking_imports = True
+contract_types =
+    forbidden_import: physicsnemo_ci.prevent_untracked_imports.ForbiddenImportContract
+
+[importlinter:contract:physicsnemo-modules]
+name = Prevent Upward Imports in the PhysicsNeMo Structure
+type = layers
+containers=
+   physicsnemo
+layers =
+   utils
+   distributed
+   core
+
+[importlinter:contract:physicsnemo-core]
+name = Control Dependencies in PhysicsNeMo core
+type = layers
+exhaustive = True
+containers=
+   physicsnemo.core
+layers = 
+   module
+   registry | meta | function_spec
+   warnings | version_check | filesystem
+
+[importlinter:contract:physicsnemo-distributed]
+name = Control Dependencies in PhysicsNeMo distributed
+type = layers
+exhaustive = True
+containers=
+   physicsnemo.distributed
+layers = 
+   fft | autograd
+   mappings
+   utils
+   manager
+   config | fused_all_reduce
+
+[importlinter:contract:physicsnemo-utils]
+name = Control Dependencies in PhysicsNeMo utils
+type = layers
+exhaustive = True
+containers=
+   physicsnemo.utils
+layers = 
+   insolation | zenith_angle
+   profiling
+   checkpoint
+   capture
+   logging | memory | _index_tuple_ops | _small_linalg | weighted_multinomial | _tracing
+
+[importlinter:contract:physicsnemo-external-imports]
+name = Prevent Non-listed external imports in physicsnemo
+type = forbidden_import
+container = physicsnemo
