@@ -1,0 +1,21 @@
+# Multi-GPU stream coverage. The data is merged into the main coverage
+# report, so [run] must stay combine-compatible with coverage.pytest.rc: same
+# `branch`, same `source`, and the same absolute-path recording (all CI jobs
+# share the container workspace path). The additions only make measurement
+# safe across torchrun ranks and dynamically spawned worker processes.
+
+[run]
+branch = True
+concurrency =
+    multiprocessing
+    thread
+data_file = .coverage.pytest
+parallel = True
+patch =
+    subprocess
+sigterm = True
+source = physicsnemo
+omit = */physicsnemo/testing/*
+
+[report]
+ignore_errors = True
