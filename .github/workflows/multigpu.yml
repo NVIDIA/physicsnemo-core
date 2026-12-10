@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023 - 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Multi-GPU CI: the multigpu_static and multigpu_dynamic test streams. Runs
+# nightly; on pull requests only with the `ci:multi-gpu` label, or by manual
+# dispatch. The jobs are in NVIDIA/physicsnemo-testing; settings are in
+# .github/physicsnemo-ci.toml.
+name: Multi-GPU CI
+
+on:
+  schedule:
+    # 03:17 UTC, ahead of nightly.yml so it folds in tonight's coverage shards.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      stream:
+        description: Multi-GPU stream to run
+        type: choice
+        options:
+          - both
+          - dynamic
+          - static
+        default: both
+        required: true
+      publish-coverage:
+        description: Publish coverage shards (default-branch dispatches only)
+        type: boolean
+        default: false
+        required: false
+  push:
+    # copy-pr-bot mirrors pull requests into these trusted branches.
+    branches:
+      - "pull-request/[0-9]+"
+
+concurrency:
+  group: multigpu-ci-${{ github.ref }}
+  # Cancel obsolete PR revisions, but never interrupt nightly cache publishers.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+permissions:
+  contents: read
+  actions: write
+  checks: write
+  pull-requests: read
+
+jobs:
+  multigpu:
+    uses: NVIDIA/physicsnemo-testing/.github/workflows/multigpu.yml@v0.1.2
+    with:
+      stream: ${{ inputs.stream || 'both' }}
+      publish-coverage: ${{ inputs.publish-coverage || false }}
+    secrets: inherit
