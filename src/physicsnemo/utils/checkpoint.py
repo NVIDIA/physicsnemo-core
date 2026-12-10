@@ -865,15 +865,16 @@ def save_checkpoint(
 
     >>> import tempfile, os, torch
     >>> from physicsnemo.utils.checkpoint import save_checkpoint
-    >>> from physicsnemo.models.mlp import FullyConnected
-    >>> model = FullyConnected(in_features=32, out_features=64)
+    >>> from physicsnemo.core.module import Module
+    >>> Linear = Module.from_torch(torch.nn.Linear)
+    >>> model = Linear(in_features=32, out_features=64)
     >>> optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     >>> scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10)
     >>> with tempfile.TemporaryDirectory() as tmpdir:
     ...     save_checkpoint(tmpdir, models=model, optimizer=optimizer,
     ...                     scheduler=scheduler, epoch=1)
     ...     sorted(f for f in os.listdir(tmpdir))
-    ['FullyConnected.0.1.mdlus', 'checkpoint.0.1.pt']
+    ['Linear.0.1.mdlus', 'checkpoint.0.1.pt']
 
     Save at multiple epochs with additional metadata:
 
@@ -883,7 +884,7 @@ def save_checkpoint(
     ...     save_checkpoint(tmpdir, models=model, optimizer=optimizer, epoch=2,
     ...                     metadata={"loss": 0.31, "experiment": "run_01"})
     ...     sorted(f for f in os.listdir(tmpdir))
-    ['FullyConnected.0.1.mdlus', 'FullyConnected.0.2.mdlus', 'checkpoint.0.1.pt', 'checkpoint.0.2.pt']
+    ['Linear.0.1.mdlus', 'Linear.0.2.mdlus', 'checkpoint.0.1.pt', 'checkpoint.0.2.pt']
     """
     path = str(path)
     protocol = fsspec.utils.get_protocol(path)
@@ -1142,8 +1143,9 @@ def load_checkpoint(
 
     >>> import tempfile, torch
     >>> from physicsnemo.utils.checkpoint import save_checkpoint, load_checkpoint
-    >>> from physicsnemo.models.mlp import FullyConnected
-    >>> model = FullyConnected(in_features=32, out_features=64)
+    >>> from physicsnemo.core.module import Module
+    >>> Linear = Module.from_torch(torch.nn.Linear)
+    >>> model = Linear(in_features=32, out_features=64)
     >>> optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     >>> scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10)
     >>> with tempfile.TemporaryDirectory() as tmpdir:

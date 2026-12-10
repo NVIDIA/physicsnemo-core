@@ -74,6 +74,10 @@ dev = [
     "pytest-timeout>=2.4.0",
     "pytest-testmon>=2.2.0",
     "ruff>=0.14.8",
+    # Test-only: the TensorBoard logging tests and doctest, and the IANA time
+    # zone database for the insolation tests (the CI image ships none).
+    "tensorboard>=2.20.0",
+    "tzdata>=2025.2",
 ]
 
 [tool.hatch.version]
