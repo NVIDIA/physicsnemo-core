@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023 - 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Merge queue passthrough. The required checks (`pr / Testmon` and
+# `pr / Coverage`) run in pr.yml, which only triggers on pushes to the
+# `pull-request/[0-9]+` branches that copy-pr-bot creates, so they never run on
+# the temporary merge queue branch. A pull request can only enter the queue
+# after those checks have passed on it. This workflow posts a passing status
+# for each required check on the queue commit so that the queue can merge.
+#
+# The queued result is not tested again here; testmon-refresh.yml and
+# nightly.yml test `main` after the merge. Keep the list below in step with
+# the required status checks of the `main` branch protection.
+name: Merge queue passthrough
+
+on:
+  merge_group:
+
+permissions:
+  statuses: write
+  contents: read
+
+jobs:
+  passthrough:
+    name: Post merge queue passthrough statuses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post passing statuses for the required checks
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const contexts = ["pr / Testmon", "pr / Coverage"];
+            for (const ctx of contexts) {
+              await github.rest.repos.createCommitStatus({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                sha: context.sha,
+                state: "success",
+                context: ctx,
+                description: "Passed on the pull request; auto-pass for merge queue",
+              });
+            }
