@@ -25,6 +25,7 @@ This test file focuses on:
 - Real entry points from pyproject.toml
 """
 
+from importlib.util import find_spec
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -32,6 +33,13 @@ import torch
 
 from physicsnemo.core import ModelRegistry, Module
 from physicsnemo.core.meta import ModelMetaData
+
+# The model entry points are declared by the models package, which is separate
+# from core. The tests that read them only run when that package is installed.
+requires_models = pytest.mark.skipif(
+    find_spec("physicsnemo.models") is None,
+    reason="needs the physicsnemo.models package and its entry points",
+)
 
 
 # Fixture to clear registry between tests to avoid naming conflicts
@@ -403,6 +411,7 @@ def test_module_from_torch_no_registration(clear_registry):
 # =============================================================================
 
 
+@requires_models
 def test_real_entry_points_are_loaded(real_registry):
     """Test that real entry points from pyproject.toml are loaded into registry"""
     models = real_registry.list_models()
@@ -425,6 +434,7 @@ def test_real_entry_points_are_loaded(real_registry):
         )
 
 
+@requires_models
 def test_real_entry_point_factory_loads_class(real_registry):
     """Test that factory() can load a real model class from entry points"""
     # Load FullyConnected model
@@ -440,6 +450,7 @@ def test_real_entry_point_factory_loads_class(real_registry):
     assert FullyConnectedClass.__name__ == "FullyConnected"
 
 
+@requires_models
 @pytest.mark.parametrize(
     "model_name,expected_module",
     [
@@ -467,6 +478,7 @@ def test_entry_points_resolve_to_correct_modules(
     )
 
 
+@requires_models
 def test_entry_point_models_can_be_instantiated(real_registry):
     """Test that models loaded from entry points can be instantiated"""
     # Test FullyConnected (simple model that doesn't need optional deps)

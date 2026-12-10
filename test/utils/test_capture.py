@@ -21,8 +21,8 @@ import pytest
 import torch
 import torch.nn as nn
 
+from physicsnemo import Module
 from physicsnemo.distributed import DistributedManager
-from physicsnemo.models.mlp import FullyConnected
 from physicsnemo.utils import StaticCaptureEvaluateNoGrad, StaticCaptureTraining
 from physicsnemo.utils.capture import _StaticCapture
 
@@ -30,6 +30,34 @@ optimizers = pytest.importorskip("apex.optimizers")
 
 Tensor = torch.Tensor
 module_logger = logging.getLogger("__name__")
+
+
+class FullyConnected(Module):
+    """Small fully connected network, a stand-in for the models package's MLP.
+
+    The core package does not ship ``physicsnemo.models``, so the tests use this
+    plain PyTorch stack wrapped in a PhysicsNeMo ``Module``.
+    """
+
+    def __init__(
+        self,
+        in_features: int = 512,
+        layer_size: int = 512,
+        out_features: int = 512,
+        num_layers: int = 6,
+    ):
+        super().__init__()
+        layers = []
+        width = in_features
+        for _ in range(num_layers):
+            layers += [nn.Linear(width, layer_size), nn.SiLU()]
+            width = layer_size
+        layers.append(nn.Linear(width, out_features))
+        self.layers = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the network to ``x``."""
+        return self.layers(x)
 
 
 @pytest.fixture

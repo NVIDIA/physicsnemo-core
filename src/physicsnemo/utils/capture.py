@@ -375,8 +375,9 @@ class StaticCaptureTraining(_StaticCapture):
     Example
     -------
     >>> # Create model
-    >>> import physicsnemo
-    >>> model = physicsnemo.models.mlp.FullyConnected(2, 64, 2)
+    >>> from physicsnemo import ModelMetaData, Module
+    >>> Linear = Module.from_torch(torch.nn.Linear, meta=ModelMetaData())
+    >>> model = Linear(2, 2)
     >>> input = torch.rand(8, 2)
     >>> output = torch.rand(8, 2)
     >>> # Create optimizer
@@ -467,8 +468,9 @@ class StaticCaptureEvaluateNoGrad(_StaticCapture):
     Example
     -------
     >>> # Create model
-    >>> import physicsnemo
-    >>> model = physicsnemo.models.mlp.FullyConnected(2, 64, 2)
+    >>> from physicsnemo import ModelMetaData, Module
+    >>> Linear = Module.from_torch(torch.nn.Linear, meta=ModelMetaData())
+    >>> model = Linear(2, 2)
     >>> input = torch.rand(8, 2)
     >>> # Create evaluate function with optimization wrapper
     >>> @StaticCaptureEvaluateNoGrad(model=model)

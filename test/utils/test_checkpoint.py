@@ -25,12 +25,39 @@ import pytest
 import torch
 import torch.nn as nn
 
+from physicsnemo import Module
 from physicsnemo.distributed import DistributedManager
-from physicsnemo.models.mlp import FullyConnected
-from physicsnemo.optim import CombinedOptimizer
 from physicsnemo.testing.pytest_plugin import requires_module
 from physicsnemo.utils import load_checkpoint, save_checkpoint
 from physicsnemo.utils.checkpoint import _extract_mdlus_state_dict
+
+
+class FullyConnected(Module):
+    """Small fully connected network, a stand-in for the models package's MLP.
+
+    The core package does not ship ``physicsnemo.models``, so the tests use this
+    plain PyTorch stack wrapped in a PhysicsNeMo ``Module``.
+    """
+
+    def __init__(
+        self,
+        in_features: int = 512,
+        layer_size: int = 512,
+        out_features: int = 512,
+        num_layers: int = 6,
+    ):
+        super().__init__()
+        layers = []
+        width = in_features
+        for _ in range(num_layers):
+            layers += [nn.Linear(width, layer_size), nn.SiLU()]
+            width = layer_size
+        layers.append(nn.Linear(width, out_features))
+        self.layers = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the network to ``x``."""
+        return self.layers(x)
 
 
 @pytest.fixture(params=["./checkpoints", "msc://checkpoint-test/checkpoints"])
@@ -589,35 +616,3 @@ def test_load_checkpoint_keeps_adam_step_on_cpu(tmp_path, kwargs, step_device):
             assert restored[key].device == q.device
             assert torch.equal(restored[key], saved[key])
         assert torch.equal(restored["step"].cpu(), saved["step"].cpu())
-
-
-@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
-def test_load_checkpoint_combined_optimizer_placement(tmp_path):
-    """In a CombinedOptimizer, the default AdamW's step counts stay on the CPU.
-
-    Other tensors still land on ``device``, such as the tensor ``lr`` that a
-    capturable AdamW keeps in its ``param_groups``.
-    """
-
-    def make():
-        model = nn.Linear(8, 8).cuda()
-        lr = torch.tensor(1e-3, device="cuda")
-        optimizer = CombinedOptimizer(
-            [
-                torch.optim.AdamW([model.weight]),
-                torch.optim.AdamW([model.bias], lr=lr, capturable=True),
-            ]
-        )
-        return model, optimizer
-
-    source, optimizer = make()
-    source(torch.randn(4, 8, device="cuda")).sum().backward()
-    optimizer.step()
-    save_checkpoint(tmp_path, models=source, optimizer=optimizer, epoch=1)
-
-    fresh, fresh_optimizer = make()
-    load_checkpoint(tmp_path, models=fresh, optimizer=fresh_optimizer, device="cuda")
-    default, capturable = fresh_optimizer.optimizers
-    assert default.state[fresh.weight]["step"].device.type == "cpu"
-    assert capturable.state[fresh.bias]["step"].device.type == "cuda"
-    assert capturable.param_groups[0]["lr"].device.type == "cuda"

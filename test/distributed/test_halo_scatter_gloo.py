@@ -25,6 +25,10 @@ import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
 
+# Every test here exercises physicsnemo.domain_parallel, which is a separate
+# package from core. Skip the file when it is not installed.
+pytest.importorskip("physicsnemo.domain_parallel")
+
 
 def _synthetic_routing(rank: int, alt: bool = False):
     r"""Fixed 2-rank halo layout; ``alt`` changes lent-row indices but keeps the routing shape (recompile check)."""
