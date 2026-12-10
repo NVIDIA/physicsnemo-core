@@ -49,8 +49,36 @@ from torch.distributed.tensor.placement_types import Shard
 from physicsnemo import Module
 from physicsnemo.core.version_check import check_version_spec
 from physicsnemo.distributed import DistributedManager
-from physicsnemo.models.mlp import FullyConnected
 from physicsnemo.utils import load_checkpoint, load_model_weights, save_checkpoint
+
+
+class FullyConnected(Module):
+    """Small fully connected network, a stand-in for the models package's MLP.
+
+    The core package does not ship ``physicsnemo.models``, so the tests use this
+    plain PyTorch stack wrapped in a PhysicsNeMo ``Module``.
+    """
+
+    def __init__(
+        self,
+        in_features: int = 512,
+        layer_size: int = 512,
+        out_features: int = 512,
+        num_layers: int = 6,
+    ):
+        super().__init__()
+        layers = []
+        width = in_features
+        for _ in range(num_layers):
+            layers += [nn.Linear(width, layer_size), nn.SiLU()]
+            width = layer_size
+        layers.append(nn.Linear(width, out_features))
+        self.layers = nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the network to ``x``."""
+        return self.layers(x)
+
 
 # ---------------------------------------------------------------------------
 # Helpers
