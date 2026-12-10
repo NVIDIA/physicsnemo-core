@@ -23,7 +23,7 @@ repos:
       - id: ruff-format
 
   - repo: https://github.com/NVIDIA/physicsnemo-testing
-    rev: v0.1.0
+    rev: v0.1.2
     hooks:
       - id: interrogate
         args: [--baseline, test/interrogate_baseline.txt]
@@ -64,4 +64,4 @@ repos:
         additional_dependencies:
           - import-linter==2.15
           - packaging==26.3
-          - nvidia-physicsnemo-testing @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.0
+          - nvidia-physicsnemo-testing @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.2
