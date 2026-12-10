@@ -4,8 +4,6 @@
 # here. The last matching pattern wins, so the default comes first.
 #
 # GitHub only accepts owners with write access to this repository.
-# @negin513 owns distributed and utils/checkpoint.py in NVIDIA/physicsnemo and
-# is left out here on purpose, to keep the review load down.
 #
 # Currently using specific people. TODO: Create GitHub teams for ownership.
 
