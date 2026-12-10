@@ -26,6 +26,33 @@ from .manager import DistributedManager
 
 
 def compute_split_shapes(size: int, num_chunks: int) -> List[int]:
+    """Compute the chunk sizes for splitting ``size`` items into ``num_chunks``.
+
+    All chunks but the last have the rounded-up size ``ceil(size / num_chunks)``
+    and the last chunk takes the remainder. If that would leave the last chunk
+    empty, the rounded-down size is used instead and the last chunk takes the
+    extra items.
+
+    Parameters
+    ----------
+    size : int
+        Number of items to split.
+    num_chunks : int
+        Number of chunks.
+
+    Returns
+    -------
+    List[int]
+        Size of each chunk. The sizes sum to ``size``.
+
+    Examples
+    --------
+    >>> from physicsnemo.distributed.utils import compute_split_shapes
+    >>> compute_split_shapes(10, 4)
+    [3, 3, 3, 1]
+    >>> compute_split_shapes(9, 4)
+    [2, 2, 2, 3]
+    """
     # treat trivial case first
     if num_chunks == 1:
         return [size]
@@ -93,6 +120,30 @@ def truncate_helper(tensor, dim, new_size):
 
 
 def split_tensor_along_dim(tensor, dim, num_chunks):
+    """Split a tensor into ``num_chunks`` chunks along one dimension.
+
+    The chunk sizes come from :func:`compute_split_shapes`.
+
+    Parameters
+    ----------
+    tensor : torch.Tensor
+        Tensor to split.
+    dim : int
+        Dimension to split along.
+    num_chunks : int
+        Number of chunks.
+
+    Returns
+    -------
+    Tuple[torch.Tensor, ...]
+        The chunks, as views of ``tensor``.
+
+    Raises
+    ------
+    ValueError
+        If ``dim`` is not a dimension of ``tensor``, or if the dimension has
+        fewer than ``num_chunks`` entries (empty chunks are not supported).
+    """
     if dim >= tensor.dim():
         raise ValueError(
             f"Error, tensor dimension is {tensor.dim()} which cannot be split along {dim}"

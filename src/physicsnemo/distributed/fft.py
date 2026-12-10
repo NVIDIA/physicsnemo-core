@@ -29,6 +29,33 @@ from physicsnemo.distributed.utils import (
 
 
 def conj_pad_helper_2d(tensor, pad_dim, other_dim, new_size):
+    """Pad a distributed half spectrum with its Hermitian-conjugate values.
+
+    Extends ``tensor`` along ``pad_dim`` to ``new_size``, filling the new
+    entries with the complex conjugate of the existing ones in reversed order.
+    Conjugate symmetry of a 2D spectrum also reverses the frequency order
+    along the second transform dimension. That dimension is split across the
+    ``spatial_parallel`` group, so the tensor is gathered along ``other_dim``,
+    the padded region is flipped there (the zero frequency stays in place), and
+    the result is scattered back.
+
+    Parameters
+    ----------
+    tensor : torch.Tensor
+        Local chunk of the complex tensor to pad.
+    pad_dim : int
+        Dimension to pad. Negative values count from the end.
+    other_dim : int
+        Second transform dimension, along which the tensor is distributed.
+        Negative values count from the end.
+    new_size : int
+        Size of ``pad_dim`` after padding.
+
+    Returns
+    -------
+    torch.Tensor
+        Local chunk of the padded tensor, distributed along ``other_dim``.
+    """
     ndim = tensor.ndim
     pad_dim = (pad_dim + ndim) % ndim
     other_dim = (other_dim + ndim) % ndim

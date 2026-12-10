@@ -1309,6 +1309,13 @@ class Module(torch.nn.Module):
 
         # Define an internal class as before
         class PhysicsNeMoModel(Module):
+            """PhysicsNeMo ``Module`` that wraps the given PyTorch model class.
+
+            The constructor takes the same arguments as the wrapped class and
+            builds it as ``inner_model``; ``forward`` passes its input on to
+            that model.
+            """
+
             def __init__(self, *args, **kwargs):
                 super().__init__(meta=meta)
                 self.inner_model = torch_model_class(*args, **kwargs)
