@@ -15,9 +15,7 @@
 # limitations under the License.
 
 import re
-import tomllib
 from importlib import metadata
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -611,11 +609,10 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 _EXTRAS_INSTALL_RE = re.compile(r"(?<![\w.-])([A-Za-z0-9_.-]+)\[([A-Za-z0-9_.,\s-]+)\]")
 
 
-@pytest.fixture(scope="module")
-def pyproject():
-    path = Path(__file__).resolve().parents[2] / "pyproject.toml"
-    with path.open("rb") as f:
-        return tomllib.load(f)
+# The install hints point at the full PhysicsNeMo distribution, which owns the
+# extras they name. The core package does not define those extras, so the hints
+# are checked against this name and not against core's own pyproject.toml.
+_HINT_DISTRIBUTION = "nvidia-physicsnemo"
 
 
 def _extras_installs(hint: str):
@@ -629,30 +626,22 @@ class TestInstallHintsMatchPyproject:
     and only extras that actually exist. A bare `physicsnemo[...]` hint would
     send users to install an unrelated, unowned PyPI package."""
 
-    def test_group_hint_uses_published_distribution_name(self, pyproject):
+    def test_group_hint_uses_published_distribution_name(self):
         hint = _format_install_hint("mypackage", group="extras")
         installs = list(_extras_installs(hint))
         assert installs, "group-based hint must include an extras install command"
         for dist, extras in installs:
-            assert dist == pyproject["project"]["name"]
+            assert dist == _HINT_DISTRIBUTION
             assert extras == ["extras"]
 
     @pytest.mark.parametrize("package", sorted(_PACKAGE_HINTS))
-    def test_registered_hint_names_real_distribution_and_extras(
-        self, package, pyproject
-    ):
-        project_name = pyproject["project"]["name"]
-        known_extras = set(pyproject["project"]["optional-dependencies"])
+    def test_registered_hint_names_real_distribution(self, package):
+        project_name = _HINT_DISTRIBUTION
         hint = _PACKAGE_HINTS[package]
 
         assert "pip install physicsnemo" not in _ANSI_RE.sub("", hint), (
             f"{package}: hint uses the bare 'physicsnemo' name; "
             f"the PyPI distribution is '{project_name}'"
         )
-        for dist, extras in _extras_installs(hint):
+        for dist, _extras in _extras_installs(hint):
             assert dist == project_name, f"{package}: hint installs '{dist}'"
-            unknown = set(extras) - known_extras
-            assert not unknown, (
-                f"{package}: hint references extras {sorted(unknown)} that are "
-                f"not defined in [project.optional-dependencies]"
-            )

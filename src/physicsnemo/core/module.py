@@ -444,8 +444,8 @@ class Module(torch.nn.Module):
         >>> from physicsnemo.core.module import Module
         >>> # Define the argument dictionary with the three required keys
         >>> arg_dict = {
-        ...     '__name__': 'FullyConnected',
-        ...     '__module__': 'physicsnemo.models.mlp.fully_connected',
+        ...     '__name__': 'Linear',
+        ...     '__module__': 'torch.nn',
         ...     '__args__': {'in_features': 10, 'out_features': 5}
         ... }
         >>> # Instantiate the model using the class method
@@ -507,9 +507,10 @@ class Module(torch.nn.Module):
 
         Examples
         --------
-        >>> from physicsnemo.models.mlp import FullyConnected
-        >>> model = FullyConnected(in_features=32, out_features=64)
-        >>> # Save a checkpoint with the default file name 'FullyConnected.mdlus' (using the class name).
+        >>> from physicsnemo.core.module import Module
+        >>> Linear = Module.from_torch(torch.nn.Linear)
+        >>> model = Linear(in_features=32, out_features=64)
+        >>> # Save a checkpoint with the default file name 'Linear.mdlus' (using the class name).
         >>> model.save()
         >>> # Save a checkpoint to a specified file name 'my_model.mdlus'
         >>> model.save("my_model.mdlus")
