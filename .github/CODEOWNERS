@@ -3,13 +3,9 @@
 # Follows the CODEOWNERS file of NVIDIA/physicsnemo for the paths that moved
 # here. The last matching pattern wins, so the default comes first.
 #
-# GitHub only accepts owners with write access to this repository. Owners of
-# these paths in NVIDIA/physicsnemo who do not have it yet are left out; add
-# them back once they do:
-#   @megnvidia      top-level markdown files
-#   @negin513       distributed, utils/checkpoint.py
-#   @peterdsharpe   utils/_index_tuple_ops.py, utils/weighted_multinomial.py,
-#                   test/interrogate_baseline.txt
+# GitHub only accepts owners with write access to this repository.
+# @negin513 owns distributed and utils/checkpoint.py in NVIDIA/physicsnemo and
+# is left out here on purpose, to keep the review load down.
 #
 # Currently using specific people. TODO: Create GitHub teams for ownership.
 
@@ -23,6 +19,9 @@
 # TOP-LEVEL FILES
 # ==============================================================================
 
+# Top-level markdown files (README, CONTRIBUTING, SECURITY, notices)
+/*.md @megnvidia
+
 # CI/CD configuration
 .github/ @ktangsali @coreyjadams @nickgeneva
 .pre-commit-config.yaml @ktangsali @coreyjadams @nickgeneva
@@ -32,7 +31,7 @@ pyproject.toml @ktangsali @coreyjadams
 uv.lock @ktangsali @coreyjadams
 
 # Interrogate "grandfathered exceptions" list
-test/interrogate_baseline.txt @ktangsali @coreyjadams @nickgeneva
+test/interrogate_baseline.txt @ktangsali @coreyjadams @nickgeneva @peterdsharpe
 
 # ==============================================================================
 # CORE - src/physicsnemo/core/
@@ -51,10 +50,12 @@ src/physicsnemo/distributed/ @coreyjadams
 # UTILITIES - src/physicsnemo/utils/
 # ==============================================================================
 
+src/physicsnemo/utils/_index_tuple_ops.py @peterdsharpe
 src/physicsnemo/utils/capture.py @nickgeneva @ktangsali
 src/physicsnemo/utils/checkpoint.py @CharlelieLrt
 src/physicsnemo/utils/insolation.py @pzharrington
 src/physicsnemo/utils/memory.py @coreyjadams
+src/physicsnemo/utils/weighted_multinomial.py @peterdsharpe
 src/physicsnemo/utils/zenith_angle.py @pzharrington
 src/physicsnemo/utils/profiling/ @coreyjadams
 
