@@ -67,7 +67,7 @@ Issues = "https://github.com/NVIDIA/physicsnemo-core/issues"
 
 [dependency-groups]
 dev = [
-    "nvidia-physicsnemo-testing[ci] @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.2",
+    "nvidia-physicsnemo-testing[ci] @ git+https://github.com/NVIDIA/physicsnemo-testing@v0.1.3",
     "coverage>=7.16.2",
     "pre-commit>=4.6.2",
     "pytest>=9.1.1",
