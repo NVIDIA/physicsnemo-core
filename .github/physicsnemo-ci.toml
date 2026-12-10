@@ -14,12 +14,45 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Settings for the shared PhysicsNeMo CI (NVIDIA/physicsnemo-testing).
+# Settings for the shared PhysicsNeMo CI (NVIDIA/physicsnemo-testing). Keys,
+# defaults and the values derived from them (cache keys, pytest arguments) are
+# in physicsnemo_ci/ci_config.py. Triggers and cron schedules stay in the
+# workflow files.
 
-# Minutes. Job timeouts stop a hung run; `test` is the per-test limit.
+[environment]
+python = "3.12"
+uv = "0.13.5"
+container = "nvidia/cuda:13.3.1-devel-ubuntu24.04"
+shm-size = "2g"
+extras = ["utils-extras"]
+
+[runners]
+build = "linux-amd64-cpu8"
+gpu = "linux-amd64-gpu-h100-latest-1"
+multigpu = "linux-amd64-gpu-h100-latest-2"
+
+[tests]
+paths = ["test"]
+doctest-paths = ["src/physicsnemo"]
+ci-data = false
+
+[coverage]
+omit = ["*test*"]
+fail-under = 70
+
+# test/distributed has multigpu_static and multigpu_dynamic tests.
+[multigpu]
+enabled = true
+label = "ci:multi-gpu"
+nproc = 2
+
+# Minutes. Job timeouts stop a hung run; `test` is the per-test limit. The
+# core suite takes ~1.5 min on CPU.
 [timeouts]
 build = 60
 testmon = 60
 coverage = 90
 reports = 15
+multigpu-dynamic = 45
+multigpu-static = 90
 test = 15

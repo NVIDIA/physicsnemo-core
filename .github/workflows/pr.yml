@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Copyright (c) 2023 - 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Pull-request CI: the tests a pull request affects (testmon) and the coverage
+# gate. The jobs are in NVIDIA/physicsnemo-testing; settings are in
+# .github/physicsnemo-ci.toml.
+name: Pull Request CI
+
+on:
+  workflow_dispatch:
+  push:
+    # copy-pr-bot mirrors pull requests into these trusted branches.
+    branches:
+      - "pull-request/[0-9]+"
+
+# A new push to a PR replaces the run for the previous revision. Safe to
+# cancel: this workflow only restores caches, it never saves one.
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write
+  checks: write
+
+jobs:
+  pr:
+    uses: NVIDIA/physicsnemo-testing/.github/workflows/pr.yml@v0.1.2
+    secrets: inherit
