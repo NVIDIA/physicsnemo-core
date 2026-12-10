@@ -39,6 +39,25 @@ from physicsnemo.utils.memory import unified_gpu_memory
 
 
 def srt2bool(val: str):
+    """Convert a string such as an environment variable value to a boolean.
+
+    Parameters
+    ----------
+    val : str or bool
+        Value to convert. ``"true"``, ``"1"``, ``"yes"`` and ``"y"`` give
+        ``True``; ``"false"``, ``"0"``, ``"no"`` and ``"n"`` give ``False``.
+        Case is ignored. A boolean is returned unchanged.
+
+    Returns
+    -------
+    bool
+        The converted value.
+
+    Raises
+    ------
+    ValueError
+        If ``val`` is none of the accepted strings.
+    """
     if isinstance(val, bool):
         return val
     if val.lower() in ["true", "1", "yes", "y"]:

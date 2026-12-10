@@ -47,6 +47,23 @@ if TYPE_CHECKING:
 # Tutorial on entrypoints: https://amir.rachum.com/blog/2017/07/28/python-entry-points/
 # Borg singleton pattern: https://stackoverflow.com/questions/1318406/why-is-the-borg-pattern-better-than-the-singleton-pattern-in-python
 class ModelRegistry:
+    """Registry that maps model names to PhysicsNeMo model classes.
+
+    All instances share one registry, so ``ModelRegistry()`` always returns a
+    view of the same state. On first use the registry is filled from the
+    ``physicsnemo.models`` entry point group (and, for backwards compatibility,
+    the ``modulus.models`` group). Entry points are loaded only when a model is
+    requested through :meth:`factory`. More classes can be added at run time
+    with :meth:`register`.
+
+    Examples
+    --------
+    >>> from physicsnemo.core import ModelRegistry
+    >>> registry = ModelRegistry()
+    >>> registry.list_models() == ModelRegistry().list_models()
+    True
+    """
+
     _shared_state = {"_model_registry": None}
 
     def __new__(cls, *args, **kwargs):

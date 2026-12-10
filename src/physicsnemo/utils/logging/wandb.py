@@ -150,10 +150,13 @@ else:
         )
 
     def initialize_wandb(*args, **kwargs):
+        """Raise an ``ImportError``: Weights and Biases is not installed."""
         _raise_wandb_not_installed()
 
     def alert(*args, **kwargs):
+        """Raise an ``ImportError``: Weights and Biases is not installed."""
         _raise_wandb_not_installed()
 
     def is_wandb_initialized(*args, **kwargs):
+        """Raise an ``ImportError``: Weights and Biases is not installed."""
         _raise_wandb_not_installed()
