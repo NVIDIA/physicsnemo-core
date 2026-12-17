@@ -50,7 +50,7 @@ layers =
    profiling
    checkpoint
    capture
-   logging | memory | _index_tuple_ops | _small_linalg | weighted_multinomial | _tracing
+   logging | memory | _index_tuple_ops | _small_linalg | weighted_multinomial | _tracing | _chunked_sdpa
 
 [importlinter:contract:physicsnemo-external-imports]
 name = Prevent Non-listed external imports in physicsnemo
