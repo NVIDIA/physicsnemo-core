@@ -1,8 +1,0 @@
-# Written by physicsnemo-splitter. Records what this repo was last synced from.
-monorepo = "https://github.com/NVIDIA/physicsnemo.git"
-monorepo_commit = "5dff145d14ba9fcd28ae46e8609a3e1a71120195"
-library = "core"
-manifest_sha256 = "808307f9df3c4dfc20b3be91a7fb1f91dfbdeb405539814af7c009874538f40c"
-filter_repo_version = "2.47.0"
-git_version = "git version 2.54.0 (Apple Git-157)"
-splitter_version = "0.1.0"

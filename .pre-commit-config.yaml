@@ -30,7 +30,6 @@ repos:
         exclude: ^test/
       - id: license
         files: \.(py|pyi|yaml|yml|toml)$
-        exclude: ^\.split/
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.49.1

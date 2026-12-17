@@ -18,9 +18,6 @@
 # pre-commit configs). actionlint additionally checks .github/workflows.
 extends: default
 
-ignore: |
-  .split/
-
 rules:
   document-start: disable
   truthy:
