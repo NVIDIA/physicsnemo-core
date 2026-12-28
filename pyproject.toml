@@ -49,7 +49,7 @@ dependencies = [
     "importlib-metadata>=9.0.1",
     "jaxtyping>=0.3.11",
     "nvtx>=0.2.16",
-    "tensordict>=0.15.3,<0.16.0",
+    "tensordict>=0.15.3",
     "termcolor>=3.3.0",
     "treelib>=1.8.0",
 ]
